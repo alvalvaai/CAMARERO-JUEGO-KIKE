@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steady Tray">
+<meta name="theme-color" content="#0f2e25">
+<title>Steady Tray</title>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bar de barrio a las 11 de la noche, divertido y con prisa
+   IDEA: la bandeja redonda de camarero vista desde arriba
+   PICTURE: bandeja metálica con cañas que se deslizan según la inclinación real
+   COLOUR and TYPE: verde botella, latón y ámbar de cerveza; Alfa Slab One + Nunito
+   LAYOUT: pantalla completa tipo app; menú en una columna, juego a sangre */
+:root{--bg:#0f2e25;--bg2:#174236;--ink:#f6f0e2;--mute:#a9c2b6;--brass:#e6a93c;--red:#ef5a3f;--ok:#7bd88f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+.screen{position:fixed;inset:0;display:none;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
+.screen.on{display:flex;flex-direction:column}
+#menu{overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#1f5745 0%,var(--bg) 70%)}
+.wrap{max-width:520px;width:100%;margin:0 auto}
+h1{font:400 clamp(40px,12vw,56px)/1.02 'Alfa Slab One',serif;margin:8px 0 2px;color:var(--brass);text-wrap:balance}
+.sub{margin:0 0 6px;font-weight:800;font-size:18px}
+.hero{display:block;width:100%;max-width:340px;margin:8px auto 10px}
+.lv{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 10px;padding:14px;border:0;border-radius:16px;background:var(--bg2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lv:focus-visible,button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.lv:disabled{opacity:.45}
+.num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brass);color:#2a1a00;font:400 20px 'Alfa Slab One',serif}
+.tx{flex:1}.tx b{display:block;font-size:17px}.tx small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.st{flex:none;color:var(--brass);font-size:15px;letter-spacing:1px;white-space:nowrap}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;color:var(--mute);font-size:14px}
+.opt input{width:22px;height:22px;flex:none;accent-color:var(--brass)}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+#game{padding:0;background:#0b241d}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;pointer-events:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lvname{font:400 18px 'Alfa Slab One',serif;color:var(--brass)}
+.stats{display:flex;gap:16px;margin-top:6px;font-weight:800;font-size:17px}
+.stats span small{display:block;font-weight:700;font-size:13px;color:var(--mute)}
+.bar{height:10px;border-radius:6px;background:#ffffff1f;margin-top:8px;overflow:hidden;max-width:220px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brass),var(--red));border-radius:6px}
+.msg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 84px);text-align:center;font-weight:800;font-size:21px;text-shadow:0 2px 8px #000a;pointer-events:none}
+.msg.big{font:400 72px 'Alfa Slab One',serif;bottom:45%;color:var(--brass)}
+.btns{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:10px;justify-content:center}
+.b{min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#ffffff1c;color:var(--ink);font:800 16px Nunito,sans-serif;cursor:pointer;pointer-events:auto}
+.b.main{background:var(--brass);color:#2a1a00}
+.quit{pointer-events:auto;min-height:44px;padding:0 16px}
+#sim{display:none}
+#ov{position:fixed;inset:0;display:none;place-items:center;padding:24px;background:#071a14d9;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#ov.on{display:grid}
+.card{max-width:400px;width:100%;background:var(--bg2);border-radius:22px;padding:24px;text-align:center}
+.card h2{font:400 30px/1.1 'Alfa Slab One',serif;margin:0 0 8px;color:var(--brass);text-wrap:balance}
+.card p{margin:0 0 14px}
+.card .stars{font-size:34px;color:var(--brass);letter-spacing:4px;margin:4px 0 10px}
+.card .b{margin:6px 4px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <div class="wrap">
+    <h1>Steady Tray</h1>
+    <p class="sub">El juego del camarero</p>
+    <svg class="hero" viewBox="0 0 340 170" aria-hidden="true">
+      <defs>
+        <radialGradient id="tr" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#eef1f0"/><stop offset=".6" stop-color="#b9c2c0"/><stop offset="1" stop-color="#7f8a88"/></radialGradient>
+        <radialGradient id="be" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#c77d0a"/></radialGradient>
+      </defs>
+      <ellipse cx="176" cy="118" rx="150" ry="42" fill="#00000055"/>
+      <ellipse cx="170" cy="104" rx="150" ry="44" fill="#6f7a78"/>
+      <ellipse cx="170" cy="98" rx="150" ry="44" fill="url(#tr)"/>
+      <ellipse cx="170" cy="98" rx="132" ry="37" fill="none" stroke="#ffffff88" stroke-width="2"/>
+      <g id="pint"><ellipse cx="0" cy="8" rx="26" ry="9" fill="#00000040"/><rect x="-22" y="-52" width="44" height="58" rx="6" fill="url(#be)"/><ellipse cx="0" cy="-52" rx="22" ry="8" fill="#fff8ea"/><rect x="-22" y="-58" width="44" height="10" rx="5" fill="#fffdf6"/><rect x="-15" y="-44" width="5" height="40" rx="2.5" fill="#ffffff66"/></g>
+      <use href="#pint" x="215" y="98"/><use href="#pint" x="262" y="108"/><use href="#pint" x="140" y="104"/>
+    </svg>
+    <div id="levels"></div>
+    <label class="opt"><input type="checkbox" id="inv"> <span>Invertir adelante/atrás. Márcalo si las cañas se mueven al revés al inclinar el móvil.</span></label>
+    <p class="note">Sujeta el iPhone plano, con la pantalla hacia arriba, como una bandeja. Necesita Safari y la página abierta desde una dirección https.</p>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="row"><span class="lvname" id="lvname"></span><button class="b quit" id="quit">Salir</button></div>
+    <div class="stats"><span><small>Pasos</small><b id="sSteps">0/0</b></span><span id="liftBox"><small>Subidas</small><b id="sLifts">0/0</b></span><span><small>Tiempo</small><b id="sTime">0,0 s</b></span></div>
+    <div class="bar" aria-label="Derrame"><i id="spillBar"></i></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="btns" id="sim"><button class="b" id="simStep">Paso</button><button class="b" id="simLift">Subir y bajar</button></div>
+</section>
+
+<div id="ov"><div class="card" id="card"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const LEVELS=[
+ {n:'Primer día',d:'Una caña, 5 pasos, bandeja plana.',steps:5,lifts:0,tol:12,tg:0,tb:0,gl:[[0,0]]},
+ {n:'Hora punta',d:'Dos cañas, 10 pasos y menos margen.',steps:10,lifts:0,tol:9,tg:0,tb:0,gl:[[-.3,0],[.3,0]]},
+ {n:'Por encima de las cabezas',d:'Sube la bandeja por encima de la cabeza, bájala y da 4 pasos.',steps:4,lifts:1,tol:10,tg:0,tb:0,gl:[[0,0]]},
+ {n:'Cervezas en la esquina',d:'Tres cañas en una esquina: levanta esa esquina para compensar y mantenla así 8 pasos.',steps:8,lifts:0,tol:7,tg:-10,tb:-10,gl:[[.38,.38],[.12,.52],[.52,.12]]},
+ {n:'Terraza llena',d:'Cuatro cañas en la otra esquina, dos subidas y 10 pasos.',steps:10,lifts:2,tol:6,tg:10,tb:-10,gl:[[-.38,.38],[-.12,.52],[-.52,.12],[-.24,.2]]}
+];
+const GR=.16; // radio del vaso (en radios de bandeja)
+let unlocked=0,stars=[],invert=false;
+try{const s=JSON.parse(localStorage.getItem('steadytray')||'{}');unlocked=s.u||0;stars=s.s||[];invert=localStorage.getItem('st-inv')==='1'}catch(e){}
+const save=()=>{try{localStorage.setItem('steadytray',JSON.stringify({u:unlocked,s:stars}));localStorage.setItem('st-inv',invert?'1':'0')}catch(e){}};
+
+/* ---------- sonido ---------- */
+let ac=null;
+function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function tone(f,d=.09,type='sine',v=.15){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function crash(){if(!ac)return;const n=ac.sampleRate*.5,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=.4;s.buffer=b;s.connect(g).connect(ac.destination);s.start()}
+const win=()=>[660,880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.18),i*110));
+
+/* ---------- sensores ---------- */
+const raw={b:0,g:0},zero={b:0,g:0};
+let hasOri=false,sim=false,vz=0,lp=9.81,armed=true;
+addEventListener('deviceorientation',e=>{if(e.beta==null||sim)return;hasOri=true;raw.b=e.beta;raw.g=e.gamma});
+addEventListener('devicemotion',e=>{
+  if(sim)return;
+  const a=e.accelerationIncludingGravity;
+  if(a&&a.x!=null){const m=Math.hypot(a.x,a.y,a.z);lp=lp*.75+m*.25;
+    if(armed&&lp>11.1){armed=false;onStep()} else if(!armed&&lp<10.3)armed=true}
+  const c=e.acceleration;
+  if(c&&c.z!=null){let dt=e.interval||1/60;if(dt>1)dt/=1000;vz=(vz+c.z*dt)*.965;onLift(vz)}
+});
+function tilt(){let b=raw.b-zero.b,g=raw.g-zero.g;if(invert)b=-b;return{b:Math.max(-45,Math.min(45,b)),g:Math.max(-45,Math.min(45,g))}}
+function askPerm(){const p=[];
+  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)p.push(DeviceOrientationEvent.requestPermission());
+  if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)p.push(DeviceMotionEvent.requestPermission());
+  return Promise.all(p).then(r=>r.every(x=>x==='granted')).catch(()=>false)}
+let wake=null;
+async function keepAwake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+
+/* ---------- estado ---------- */
+let L,li=0,G=[],spill=0,peak=0,steps=0,lifts=0,liftPhase=0,liftSign=0,state='idle',t0=0,grace=0,endT=0;
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='game')resize()}
+function renderMenu(){
+  $('#levels').innerHTML=LEVELS.map((l,i)=>{const lock=i>unlocked,s=stars[i]||0;
+    return `<button class="lv" data-i="${i}" ${lock?'disabled':''}><span class="num">${i+1}</span><span class="tx"><b>${l.n}</b><small>${l.d}</small></span><span class="st">${lock?'Cerrado':'★'.repeat(s)+'☆'.repeat(3-s)}</span></button>`}).join('');
+  $('#inv').checked=invert}
+function reset(){G=L.gl.map(([x,y])=>({x,y,hx:x,hy:y,vx:0,vy:0}));spill=peak=steps=lifts=liftPhase=0;vz=0;state='idle';hud();msg('')}
+function openLevel(i){li=i;L=LEVELS[i];$('#lvname').textContent=`${i+1}. ${L.n}`;$('#liftBox').style.display=L.lifts?'':'none';reset();show('game');
+  overlay(`<h2>${L.n}</h2><p>${L.d}</p><p>Sujeta el móvil plano, como una bandeja, y pulsa Empezar. Esa posición será tu “plano”.</p><button class="b main" data-a="start">Empezar</button><button class="b" data-a="menu">Menú</button>`)}
+function overlay(h){$('#card').innerHTML=h;$('#ov').classList.add('on')}
+function closeOv(){$('#ov').classList.remove('on')}
+function msg(t,big){const m=$('#msg');m.textContent=t;m.classList.toggle('big',!!big)}
+function hud(){$('#sSteps').textContent=`${Math.min(steps,L.steps)}/${L.steps}`;$('#sLifts').textContent=`${lifts}/${L.lifts}`;$('#spillBar').style.width=Math.min(100,spill)+'%';
+  const t=state==='play'?(performance.now()-t0)/1000:state==='end'?endT:0;$('#sTime').textContent=t.toFixed(1).replace('.',',')+' s'}
+function guide(){if(state!=='play')return;
+  if(liftPhase===1)msg('¡Arriba! Ahora bájala');
+  else if(lifts<L.lifts)msg('Sube la bandeja por encima de la cabeza');
+  else if(L.tg||L.tb)msg('Burbuja dentro del círculo y camina');
+  else msg('Camina con la bandeja plana')}
+
+async function begin(){
+  audio();closeOv();
+  const ok=await askPerm();
+  keepAwake();reset();
+  msg('Preparando…');
+  await new Promise(r=>setTimeout(r,600));
+  if(!hasOri||!ok){sim=true;$('#sim').style.display='flex';raw.b=raw.g=0}
+  zero.b=sim?0:raw.b;zero.g=sim?0:raw.g;
+  state='count';let n=3;
+  const tick=()=>{if(state!=='count')return;if(n>0){msg(String(n),true);tone(520,.08);n--;setTimeout(tick,700)}
+    else{state='play';t0=performance.now();grace=t0+((L.tg||L.tb)?2500:800);tone(880,.15,'triangle');guide()}};
+  tick()}
+function finish(won,why){if(state!=='play')return;state='end';endT=(performance.now()-t0)/1000;hud();msg('');
+  if(won){win();const s=peak<25?3:peak<60?2:1;stars[li]=Math.max(stars[li]||0,s);if(li>=unlocked&&li<LEVELS.length-1)unlocked=li+1;save();
+    overlay(`<h2>¡Servido!</h2><div class="stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><p>${endT.toFixed(1).replace('.',',')} s · derrame máximo ${Math.round(peak)} %</p>${li<LEVELS.length-1?'<button class="b main" data-a="next">Siguiente nivel</button>':'<p>¡Has terminado todos los niveles!</p>'}<button class="b" data-a="start">Repetir</button><button class="b" data-a="menu">Menú</button>`)}
+  else{crash();overlay(`<h2>${why}</h2><p>Llevabas ${Math.min(steps,L.steps)} de ${L.steps} pasos.</p><button class="b main" data-a="start">Reintentar</button><button class="b" data-a="menu">Menú</button>`)}}
+function check(){if(steps>=L.steps&&lifts>=L.lifts)finish(true)}
+function onStep(){if(state!=='play'||liftPhase)return;steps++;tone(steps>=L.steps?990:440+steps*25,.06,'square',.06);hud();check()}
+function onLift(v){if(state!=='play'||lifts>=L.lifts)return;
+  if(liftPhase===0&&Math.abs(v)>.55){liftSign=Math.sign(v);liftPhase=1;tone(600,.1,'triangle');guide()}
+  else if(liftPhase===1&&Math.sign(v)===-liftSign&&Math.abs(v)>.55)liftPhase=2;
+  else if(liftPhase===2&&Math.abs(v)<.15){liftPhase=0;lifts++;tone(760,.12,'triangle');hud();guide();check()}}
+
+/* ---------- física y dibujo ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1,last=0;
+function resize(){dpr=Math.min(3,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+addEventListener('resize',resize);
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(L&&$('#game').classList.contains('on')){physics(dt,t);draw();if(state==='play')hud()}
+  requestAnimationFrame(frame)}
+function physics(dt,now){
+  const tl=tilt(),ex=tl.g-L.tg,ey=tl.b-L.tb,err=Math.hypot(ex,ey),live=state==='play';
+  if(!live&&state!=='end'){G.forEach(g=>{g.x=g.hx;g.y=g.hy;g.vx=g.vy=0});return}
+  if(state==='end')return;
+  const ef=Math.max(0,err-L.tol*.5),ux=err?ex/err:0,uy=err?ey/err:0,pen=now>grace;
+  for(const g of G){
+    const ax=pen?ux*ef*.13:0,ay=pen?uy*ef*.13:0;
+    g.vx+=(ax-(g.x-g.hx)*1.6)*dt;g.vy+=(ay-(g.y-g.hy)*1.6)*dt;
+    const k=Math.exp(-2.2*dt);g.vx*=k;g.vy*=k;g.x+=g.vx*dt;g.y+=g.vy*dt}
+  for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-4,o=2*GR-d;
+    if(o>0){const nx=dx/d,ny=dy/d;a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2}}
+  if(pen){if(err>L.tol)spill+=(err-L.tol)*dt*6;else spill=Math.max(0,spill-dt*6);peak=Math.max(peak,spill)}
+  if(G.some(g=>Math.hypot(g.x,g.y)>.95-GR*.4))finish(false,'¡Se te ha caído una caña!');
+  else if(spill>=100)finish(false,'¡Lo has derramado todo!')}
+function draw(){
+  const c=cx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const tl=tilt(),R=Math.min(W*.44,H*.34),X=W/2,Y=H*.56;
+  // suelo
+  const bg=c.createRadialGradient(X,Y,R*.2,X,Y,Math.max(W,H));bg.addColorStop(0,'#1d4c3e');bg.addColorStop(1,'#0a211a');c.fillStyle=bg;c.fillRect(0,0,W,H);
+  // sombra y bandeja
+  const sx=tl.g*.6,sy=tl.b*.6;
+  c.fillStyle='#00000066';c.beginPath();c.ellipse(X+sx+6,Y+sy+14,R*1.02,R*1.02,0,0,7);c.fill();
+  c.fillStyle='#69736f';c.beginPath();c.arc(X,Y+5,R,0,7);c.fill();
+  const tg=c.createRadialGradient(X-R*.3-tl.g,Y-R*.35-tl.b,R*.1,X,Y,R);tg.addColorStop(0,'#f3f5f4');tg.addColorStop(.6,'#bcc5c2');tg.addColorStop(1,'#87928e');
+  c.fillStyle=tg;c.beginPath();c.arc(X,Y,R,0,7);c.fill();
+  c.strokeStyle='#ffffffaa';c.lineWidth=2;c.beginPath();c.arc(X,Y,R*.9,0,7);c.stroke();
+  c.strokeStyle='#5d6764';c.lineWidth=3;c.beginPath();c.arc(X,Y,R-1.5,0,7);c.stroke();
+  // vasos
+  const r=GR*R;
+  for(const g of G){const px=X+g.x*R,py=Y+g.y*R,sp=Math.hypot(g.vx,g.vy);
+    c.fillStyle='#00000045';c.beginPath();c.arc(px+4+sx*.3,py+6+sy*.3,r*1.02,0,7);c.fill();
+    c.fillStyle='#e9f1ee';c.beginPath();c.arc(px,py,r,0,7);c.fill();
+    const bgr=c.createRadialGradient(px-r*.3,py-r*.3,r*.1,px,py,r);bgr.addColorStop(0,'#ffd36e');bgr.addColorStop(1,'#c27808');
+    c.fillStyle=bgr;c.beginPath();c.arc(px,py,r*.86,0,7);c.fill();
+    const fx=-g.vx*r*1.6,fy=-g.vy*r*1.6,fr=r*(.62-Math.min(.2,sp*.6));
+    c.fillStyle='#fff9ec';c.beginPath();c.arc(px+fx,py+fy,fr,0,7);c.fill();
+    c.fillStyle='#ffffffb0';c.beginPath();c.ellipse(px-r*.42,py-r*.38,r*.16,r*.09,-.7,0,7);c.fill()}
+  // nivel de burbuja
+  const lr=Math.min(46,W*.12),lx=W-lr-16,ly=Math.max(150,H*.2),sc=lr/30,ok=Math.hypot(tl.g-L.tg,tl.b-L.tb)<=L.tol;
+  c.fillStyle='#00000055';c.beginPath();c.arc(lx,ly,lr,0,7);c.fill();
+  c.strokeStyle='#ffffff40';c.lineWidth=1;c.beginPath();c.moveTo(lx-lr,ly);c.lineTo(lx+lr,ly);c.moveTo(lx,ly-lr);c.lineTo(lx,ly+lr);c.stroke();
+  c.strokeStyle=ok?'#7bd88f':'#e6a93c';c.lineWidth=2.5;c.beginPath();c.arc(lx+L.tg*sc,ly+L.tb*sc,Math.max(6,L.tol*sc),0,7);c.stroke();
+  const bx=Math.max(-lr,Math.min(lr,tl.g*sc)),by=Math.max(-lr,Math.min(lr,tl.b*sc));
+  c.fillStyle=ok?'#7bd88f':'#ef5a3f';c.beginPath();c.arc(lx+bx,ly+by,6,0,7);c.fill()}
+requestAnimationFrame(frame);
+
+/* ---------- modo prueba (sin sensores) ---------- */
+cv.addEventListener('pointermove',e=>{if(!sim)return;if(e.pointerType==='mouse'&&!e.buttons)return;const r=cv.getBoundingClientRect();raw.g=((e.clientX-r.left)/r.width-.5)*50;raw.b=((e.clientY-r.top)/r.height-.5)*50});
+cv.addEventListener('pointerup',()=>{if(sim&&!(L.tg||L.tb)){raw.g=raw.b=0}});
+$('#simStep').addEventListener('click',()=>onStep());
+$('#simLift').addEventListener('click',()=>{if(state!=='play'||lifts>=L.lifts)return;onLift(.8);setTimeout(()=>{onLift(-.8);setTimeout(()=>onLift(0),300)},500)});
+
+/* ---------- eventos ---------- */
+$('#levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)openLevel(+b.dataset.i)});
+$('#inv').addEventListener('change',e=>{invert=e.target.checked;save()});
+$('#quit').addEventListener('click',()=>{state='idle';closeOv();toMenu()});
+$('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='start')begin();else if(a==='next')openLevel(li+1);else if(a==='menu'){closeOv();toMenu()}});
+function toMenu(){state='idle';try{wake&&wake.release()}catch(e){}renderMenu();show('menu')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='play')keepAwake()});
+renderMenu();
+}
+</script>
+</body>
+</html>
